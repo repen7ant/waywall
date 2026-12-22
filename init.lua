@@ -3,11 +3,37 @@ local main = require("main")
 
 local remaps = require("remaps")
 
+local monitor = 1440 -- 1080 or 1440
+
+local layouts = {
+    [1080] = {
+        resolution = { 1920, 1080 },
+        thin_res = { 340, 1080 },
+        wide_res = { 1920, 300 },
+        e_count = { x = 1340, y = 300 },
+        pie = { x = 1200, y = 400 },
+        percent = { x = 1350, y = 503 },
+        pie_labels = { x = 1490, y = 530 },
+        measuring_size = 10,
+    },
+    [1440] = {
+        resolution = { 2560, 1440 },
+        thin_res = { 400, 1440 },
+        wide_res = { 2560, 400 },
+        e_count = { x = 1500, y = 400 },
+        pie = { x = 1495, y = 645 },
+        percent = { x = 1645, y = 748 },
+        pie_labels = { x = 2130, y = 710 },
+        measuring_size = 14,
+    },
+}
+local layout = layouts[monitor]
+
 local cfg = {
     debug_text = false,
 
     -- ==== LOOKS ====
-    resolution = { 2560, 1440 },
+    resolution = layout.resolution,
 
     bg_col = "#000000",
     toggle_bg_picture = false,
@@ -38,25 +64,25 @@ local cfg = {
 
 
     -- ==== ALTERNATIVE RESOLUTIONS ====
-    thin_res = { 400, 1440 },
-    wide_res = { 2560, 400 },
+    thin_res = layout.thin_res,
+    wide_res = layout.wide_res,
     tall_res = { 384, 16384 },
 
 
     -- ==== MIRRORS ====
-    e_count = { enabled = true, x = 1500, y = 400, size = 5, colorkey = true, show_c = false },
+    e_count = { enabled = true, x = layout.e_count.x, y = layout.e_count.y, size = 5, colorkey = true, show_c = false },
 
-    thin_pie = { enabled = true, x = 1495, y = 645, size = 4, colorkey = true }, -- Turning off colorkeying also maintains the original pie chart's dimensions and shows the percentages
-    tall_pie = { enabled = true, x = 1495, y = 645, size = 4, colorkey = true }, -- Leave same as thin for seamlessness
+    thin_pie = { enabled = true, x = layout.pie.x, y = layout.pie.y, size = 4, colorkey = true }, -- Turning off colorkeying also maintains the original pie chart's dimensions and shows the percentages
+    tall_pie = { enabled = true, x = layout.pie.x, y = layout.pie.y, size = 4, colorkey = true }, -- Leave same as thin for seamlessness
 
-    thin_percent = { enabled = true, x = 1645, y = 748, size = 13 },
-    tall_percent = { enabled = true, x = 1645, y = 748, size = 13 }, -- Leave same as thin for seamlessness
+    thin_percent = { enabled = true, x = layout.percent.x, y = layout.percent.y, size = 13 },
+    tall_percent = { enabled = true, x = layout.percent.x, y = layout.percent.y, size = 13 }, -- Leave same as thin for seamlessness
     percentages_match_text = false,                                   -- Enabling this makes the percentages match the text color rather than the pie colors
 
-    pie_labels = { enabled = true, x = 2130, y = 710, size = 3, lines = 12 }, -- Enlarged pie chart categories in normal resolution (needs use_shaders)
+    pie_labels = { enabled = true, x = layout.pie_labels.x, y = layout.pie_labels.y, size = 3, lines = 12 }, -- Enlarged pie chart categories in normal resolution (needs use_shaders)
 
 
-    measuring_window = { x = 30, y = 340, size = 14 },
+    measuring_window = { x = 30, y = 340, size = layout.measuring_size },
     stretched_measure = true,
 
     use_shaders = true, -- Only applies to mirrors with colorkey enabled
