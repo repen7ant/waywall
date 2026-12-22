@@ -4,7 +4,7 @@ local main = require("main")
 local remaps = require("remaps")
 
 local cfg = {
-    debug_text = true,
+    debug_text = false,
 
     -- ==== LOOKS ====
     resolution = { 2560, 1440 },
@@ -12,6 +12,7 @@ local cfg = {
     bg_col = "#000000",
     toggle_bg_picture = false,
     text_col = "#FFFFFF",
+    cursor = { theme = "dsm-crosshair", icon = "left_ptr", size = 64 }, -- ~/.local/share/icons
     pie_chart_1 = "#EC6E4E",
     pie_chart_2 = "#46CE66",
     pie_chart_3 = "#E446C4",
@@ -23,6 +24,18 @@ local cfg = {
     },
     ninbot_opacity = 1,        -- 0 to 1
 
+    -- needs "Enable API" in Ninjabrain Bot settings (Advanced)
+    ninbot_overlay = {
+        enabled = true,
+        x = 0,
+        y = 0,
+        size = 22,         -- font size in px
+        opacity = 0.6,     -- background, 0 to 1
+        predictions = 1,
+        show_throws = false,
+        reset_key = "m",   -- Ninjabrain Bot reset hotkey, pressed on a new world (nil to disable)
+    },
+
 
     -- ==== ALTERNATIVE RESOLUTIONS ====
     thin_res = { 400, 1440 },
@@ -31,31 +44,34 @@ local cfg = {
 
 
     -- ==== MIRRORS ====
-    e_count = { enabled = true, x = 1500, y = 400, size = 5, colorkey = false, show_c = false },
+    e_count = { enabled = true, x = 1500, y = 400, size = 5, colorkey = true, show_c = false },
 
-    thin_pie = { enabled = true, x = 1495, y = 645, size = 4, colorkey = false }, -- Turning off colorkeying also maintains the original pie chart's dimensions and shows the percentages
-    tall_pie = { enabled = true, x = 1495, y = 645, size = 4, colorkey = false }, -- Leave same as thin for seamlessness
+    thin_pie = { enabled = true, x = 1495, y = 645, size = 4, colorkey = true }, -- Turning off colorkeying also maintains the original pie chart's dimensions and shows the percentages
+    tall_pie = { enabled = true, x = 1495, y = 645, size = 4, colorkey = true }, -- Leave same as thin for seamlessness
 
-    thin_percent = { enabled = false, x = 1568, y = 1050, size = 6 },
-    tall_percent = { enabled = false, x = 1568, y = 1050, size = 6 }, -- Leave same as thin for seamlessness
+    thin_percent = { enabled = true, x = 1645, y = 748, size = 13 },
+    tall_percent = { enabled = true, x = 1645, y = 748, size = 13 }, -- Leave same as thin for seamlessness
     percentages_match_text = false,                                   -- Enabling this makes the percentages match the text color rather than the pie colors
+
+    pie_labels = { enabled = true, x = 2130, y = 710, size = 3, lines = 12 }, -- Enlarged pie chart categories in normal resolution (needs use_shaders)
 
 
     measuring_window = { x = 30, y = 340, size = 14 },
-    stretched_measure = false,
+    stretched_measure = true,
 
-    use_shaders = false, -- Only applies to mirrors with colorkey enabled
+    use_shaders = true, -- Only applies to mirrors with colorkey enabled
 
 
     -- ==== MACROS ====
     -- resolution changes
-    thin = { key = "*-Alt_L", f3_safe = false, ingame_only = true },
-    wide = { key = "*-B", f3_safe = true, ingame_only = true },
-    tall = { key = "*-F4", f3_safe = false, ingame_only = false },
+    thin = { key = "*-X", f3_safe = false, ingame_only = true },
+    wide = { key = "*-End", f3_safe = true, ingame_only = true },
+    tall = { key = "*-J", f3_safe = false, ingame_only = false },
 
     -- startup actions
-    toggle_fullscreen_key = "Shift-O",
+    toggle_fullscreen_key = "F11",
     launch_paceman_key = "Shift-P",
+    auto_launch_paceman = true,
 
     -- during game actions
     toggle_ninbot_key = "*-apostrophe",
@@ -64,17 +80,17 @@ local cfg = {
 
     -- ==== KEYBOARD ====
     xkb_config = {     -- set any setting to nil if unwanted
-        enabled = false,
-        layout = "mc", -- ~/.config/xkb/symbols/mc
+        enabled = true,
+        layout = "us,ru", -- ~/.config/xkb/symbols/mc
         rules = nil,   -- ~/.config/xkb/rules/...
-        variant = "basic",
-        options = "caps:none",
+        variant = nil,
+        options = "grp:caps_toggle,caps:shift_capslock_nocancel",
     },
     remaps_text_config = { text = "chat mode", x = 100, y = 100, size = 2, color = "#000000" },
 
 
     -- ==== MISC ====
-    sens_change = { enabled = false, normal = 1.0, tall = 0.1 },
+    sens_change = { enabled = true, normal = 2.8, tall = 0.035 },
     enable_resize_animations = false,
 
 }

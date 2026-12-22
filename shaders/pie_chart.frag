@@ -1,7 +1,7 @@
-
 varying vec2 f_src_pos;
 
 uniform sampler2D u_texture;
+uniform vec2 u_src_size;
 
 // ==== THRESHOLD ====
 const float threshold = 0.005;
@@ -15,28 +15,47 @@ const vec3 prepare          = vec3(0.275, 0.298, 0.275);        // #464C46
 
 const vec3 blockentities    = vec3(0.925, 0.431, 0.306);        // #EC6E4E
 
+bool matches(vec3 color, vec3 target) {
+    return all(lessThan(abs(color - target), vec3(threshold)));
+}
+
+vec4 key(vec2 pos) {
+    vec3 color = texture2D(u_texture, pos).rgb;
+
+    if ( matches(color, blockentities) ) {
+        return pie1_color;
+    }
+    else if ( matches(color, unspecified) || matches(color, destroyProgress) || matches(color, prepare) ) {
+        return pie2_color;
+    }
+    else if ( matches(color, entities) ) {
+        return pie3_color;
+    }
+    return vec4(0.0);
+}
+
+vec4 premultiply(vec4 color) {
+    return vec4(color.rgb * color.a, color.a);
+}
+
+// blends the 4 nearest source pixels to smooth out the jagged edges
 void main() {
-    vec4 color = texture2D(u_texture, f_src_pos);
+    vec2 pos = f_src_pos * u_src_size - 0.5;
+    vec2 f = fract(pos);
+    vec2 base = (floor(pos) + 0.5) / u_src_size;
+    vec2 d = 1.0 / u_src_size;
 
-    bool is_blockentities = all(lessThan(abs(color.rgb - blockentities), vec3(threshold)));
-    bool is_entities = all(lessThan(abs(color.rgb - entities), vec3(threshold)));
-    bool is_unspecified = all(lessThan(abs(color.rgb - unspecified), vec3(threshold)));
-    bool is_destroyProgess = all(lessThan(abs(color.rgb - destroyProgress), vec3(threshold)));
-    bool is_prepare = all(lessThan(abs(color.rgb - prepare), vec3(threshold)));
+    vec4 color = mix(
+        mix(premultiply(key(base)), premultiply(key(base + vec2(d.x, 0.0))), f.x),
+        mix(premultiply(key(base + vec2(0.0, d.y))), premultiply(key(base + d)), f.x),
+        f.y
+    );
 
-
-    if ( is_blockentities ) {
-        gl_FragColor = pie1_color;
+    if ( color.a <= 0.0 ) {
+        gl_FragColor = vec4(0.0);
+        return;
     }
-    else if ( is_unspecified || is_destroyProgess || is_prepare ) {
-        gl_FragColor = pie2_color;
-    }
-    else if ( is_entities ) {
-        gl_FragColor = pie3_color;
-    }
-    else {
-        gl_FragColor = vec4(0.0, 0.0, 0.0, 0.0);
-    }
+    gl_FragColor = vec4(color.rgb / color.a, smoothstep(0.25, 0.75, color.a));
 }
 
 // vim:ft=glsl

@@ -1,4 +1,9 @@
 return {
-    ["P"] = "F3", -- example, remaps the P key to act as the F3 key
+    ["GRAVE"] = "F3",
+    ["F3"] = "GRAVE",
+    ["O"] = "Z",
+    ["Z"] = "O",
+    ["0"] = "RIGHTALT",
+    ["RIGHTALT"] = "0",
 
 }

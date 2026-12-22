@@ -51,6 +51,9 @@ return function(cfg, remaps)
             background_png = cfg.toggle_bg_picture and bg_path or nil,
             ninb_anchor = cfg.ninbot_anchor,
             ninb_opacity = cfg.ninbot_opacity,
+            cursor_theme = cfg.cursor.theme,
+            cursor_icon = cfg.cursor.icon,
+            cursor_size = cfg.cursor.size,
         },
         experimental = {
             debug = false,
@@ -69,6 +72,15 @@ return function(cfg, remaps)
         local result = handle:read("*l")
         handle:close()
         return result ~= nil
+    end
+    local start_ninb = function()
+        if not is_ninb_running() then
+            waywall.exec("java -Dawt.useSystemAAFontSettings=on -jar " .. nb_path)
+        end
+    end
+    local show_ninb = function()
+        start_ninb()
+        waywall.show_floating(true)
     end
     local is_pacem_running = function()
         local handle = io.popen("ps aux | grep '[p]aceman-tracker.*\\.jar'")
@@ -131,6 +143,8 @@ return function(cfg, remaps)
             pie1_color = cfg.pie_chart_1,
             pie2_color = cfg.pie_chart_2,
             pie3_color = cfg.pie_chart_3,
+            percent1_color = cfg.percentages_match_text and cfg.text_col or cfg.pie_chart_1,
+            percent2_color = cfg.percentages_match_text and cfg.text_col or cfg.pie_chart_2,
         }
 
         local compiled_colors = compile_colors(shader_colors)
@@ -145,11 +159,21 @@ return function(cfg, remaps)
                 vertex   = general_vertex,
                 fragment = compiled_colors .. read_file("shaders/pie_chart.frag"),
             },
-            ["percentages"] = {
+            ["pie_labels"] = {
                 vertex   = general_vertex,
-                fragment = compiled_colors .. read_file("shaders/percentages.frag"),
+                fragment = compiled_colors .. read_file("shaders/pie_labels.frag"),
             },
         }
+
+        for slot = 1, 2 do
+            for line = 0, 2 do
+                config.shaders["percentages" .. slot .. line] = {
+                    vertex   = general_vertex,
+                    fragment = string.format("#define SLOT %d\n#define LINE %d\n", slot, line)
+                        .. compiled_colors .. read_file("shaders/percentages.frag"),
+                }
+            end
+        end
     end
     local pie_colors = {
         { input = "#EC6E4E", output = cfg.pie_chart_1 },
@@ -162,6 +186,28 @@ return function(cfg, remaps)
         { input = "#E96D4D", output = cfg.percentages_match_text and cfg.text_col or cfg.pie_chart_1 },
         { input = "#45CB65", output = cfg.percentages_match_text and cfg.text_col or cfg.pie_chart_2 },
     }
+
+    -- the pie lists entries sorted by usage, so each color can be on any line;
+    -- mirror every line into a fixed slot per color
+    local percent_mirrors = function(pc, src_x, src_y, res)
+        if not pc.enabled then
+            return
+        end
+        for slot, ck in ipairs(percentage_colors) do
+            for line = 0, 2 do
+                helpers.res_mirror(
+                    {
+                        src = { x = src_x, y = src_y + line * 8, w = 18, h = 9 },
+                        dst = { x = pc.x, y = pc.y + (slot - 1) * 8 * pc.size, w = 18 * pc.size, h = 9 * pc.size },
+                        depth = 3,
+                        color_key = not cfg.use_shaders and ck or nil,
+                        shader = cfg.use_shaders and ("percentages" .. slot .. line) or nil,
+                    },
+                    res[1], res[2]
+                )
+            end
+        end
+    end
 
     if cfg.e_count.enabled then
         helpers.res_mirror(
@@ -238,31 +284,7 @@ return function(cfg, remaps)
         end
     end
 
-    if cfg.thin_percent.enabled then
-        if cfg.use_shaders then
-            helpers.res_mirror(
-                {
-                    src = { x = cfg.thin_res[1] - 93, y = cfg.thin_res[2] - 221, w = 33, h = 25 },
-                    dst = { x = cfg.thin_percent.x, y = cfg.thin_percent.y, w = 33 * cfg.thin_percent.size, h = 25 * cfg.thin_percent.size },
-                    depth = 3,
-                    shader = cfg.percentages_match_text and "text" or "percentages",
-                },
-                cfg.thin_res[1], cfg.thin_res[2]
-            )
-        else
-            for _, ck in ipairs(percentage_colors) do
-                helpers.res_mirror(
-                    {
-                        src = { x = cfg.thin_res[1] - 93, y = cfg.thin_res[2] - 221, w = 33, h = 25 },
-                        dst = { x = cfg.thin_percent.x, y = cfg.thin_percent.y, w = 33 * cfg.thin_percent.size, h = 25 * cfg.thin_percent.size },
-                        depth = 3,
-                        color_key = ck,
-                    },
-                    cfg.thin_res[1], cfg.thin_res[2]
-                )
-            end
-        end
-    end
+    percent_mirrors(cfg.thin_percent, cfg.thin_res[1] - 98, cfg.thin_res[2] - 221, cfg.thin_res)
 
     -- tall mirrors
     if cfg.tall_pie.enabled then
@@ -302,30 +324,31 @@ return function(cfg, remaps)
         end
     end
 
-    if cfg.tall_percent.enabled then
-        if cfg.use_shaders then
-            helpers.res_mirror(
-                {
-                    src = { x = 291, y = 16163, w = 33, h = 25 },
-                    dst = { x = cfg.tall_percent.x, y = cfg.tall_percent.y, w = 33 * cfg.tall_percent.size, h = 25 * cfg.tall_percent.size },
-                    depth = 3,
-                    shader = cfg.percentages_match_text and "text" or "percentages",
-                },
-                cfg.tall_res[1], cfg.tall_res[2]
-            )
-        else
-            for _, ck in ipairs(percentage_colors) do
-                helpers.res_mirror(
-                    {
-                        src = { x = 291, y = 16163, w = 33, h = 25 },
-                        dst = { x = cfg.tall_percent.x, y = cfg.tall_percent.y, w = 33 * cfg.tall_percent.size, h = 25 * cfg.tall_percent.size },
-                        depth = 3,
-                        color_key = ck,
-                    },
-                    cfg.tall_res[1], cfg.tall_res[2]
-                )
+    percent_mirrors(cfg.tall_percent, 286, 16163, cfg.tall_res)
+
+    -- normal res mirrors
+    if cfg.pie_labels.enabled and cfg.use_shaders then
+        local pl = cfg.pie_labels
+        local src_h = pl.lines * 8 + 1
+        local options = {
+            src = { x = cfg.resolution[1] - 331, y = cfg.resolution[2] - 221, w = 140, h = src_h },
+            dst = { x = pl.x, y = pl.y, w = 140 * pl.size, h = src_h * pl.size },
+            depth = 3,
+            shader = "pie_labels",
+        }
+        -- "resolution" isn't guaranteed to fire on startup, so check on load too
+        local mirror = nil
+        local update = function()
+            local w, h = waywall.active_res()
+            if w == 0 and h == 0 then
+                mirror = mirror or waywall.mirror(options)
+            elseif mirror then
+                mirror:close()
+                mirror = nil
             end
         end
+        waywall.listen("load", update)
+        waywall.listen("resolution", update)
     end
 
     helpers.res_mirror(
@@ -372,6 +395,78 @@ return function(cfg, remaps)
         },
         cfg.thin_res[1], cfg.thin_res[2]
     )
+
+    -- ==== NINJABRAIN OVERLAY ====
+    -- ninb_overlay.py listens to the Ninjabrain Bot API, draws the overlay to ninb_png_path
+    -- and writes "<version> <width> <height>" to ninb_state_path
+    if cfg.ninbot_overlay.enabled then
+        local overlay = cfg.ninbot_overlay
+        local runtime_dir = os.getenv("XDG_RUNTIME_DIR") or "/tmp"
+        local ninb_state_path = runtime_dir .. "/waywall-ninb.txt"
+        local ninb_png_path = runtime_dir .. "/waywall-ninb.png"
+        local image = nil
+
+        waywall.listen("load", function()
+            -- waywall kills X11 windows opened before minecraft's, so wait for the game
+            while not pcall(waywall.state) do
+                waywall.sleep(100)
+            end
+            start_ninb()
+            waywall.exec(string.format("python3 -I %sninb_overlay.py %s %s %d %s %d %d %s",
+                waywall_config_path, ninb_state_path, ninb_png_path, overlay.size,
+                overlay.opacity, overlay.predictions, overlay.show_throws and 1 or 0, overlay.reset_key or ""))
+
+            local last = ""
+            local was_generating = false
+            while true do
+                if overlay.reset_key then
+                    local ok, game = pcall(waywall.state)
+                    local generating = ok and (game.screen == "generating" or game.screen == "previewing")
+                    if generating and not was_generating then
+                        local pid_file = io.open(ninb_state_path .. ".pid", "r")
+                        local pid = pid_file and pid_file:read("*n")
+                        if pid_file then
+                            pid_file:close()
+                        end
+                        if pid then
+                            waywall.exec("kill -USR1 " .. pid)
+                        end
+                    end
+                    was_generating = generating
+                end
+
+                local file = io.open(ninb_state_path, "r")
+                local state = file and file:read("*a") or ""
+                if file then
+                    file:close()
+                end
+                if state ~= last then
+                    last = state
+                    if image then
+                        image:close()
+                        image = nil
+                    end
+                    local w, h = state:match("^%d+ (%d+) (%d+)")
+                    if w then
+                        image = waywall.image(ninb_png_path, {
+                            dst = { x = overlay.x, y = overlay.y, w = tonumber(w), h = tonumber(h) },
+                            depth = 10,
+                        })
+                    end
+                end
+                waywall.sleep(100)
+            end
+        end)
+    end
+
+    -- ==== PACEMAN ====
+    if cfg.auto_launch_paceman then
+        waywall.listen("load", function()
+            if not is_pacem_running() then
+                waywall.exec("java -jar " .. pacem_path .. " --nogui")
+            end
+        end)
+    end
 
     -- ==== DEBUG TEXT ====
     waywall.listen("load", function()
@@ -497,13 +592,22 @@ return function(cfg, remaps)
 
         [cfg.toggle_ninbot_key] = chat_mode_helper(function()
             if not is_ninb_running() then
-                waywall.exec("java -Dawt.useSystemAAFontSettings=on -jar " .. nb_path)
-                print("Ninbot launched in waywall")
-                waywall.show_floating(true)
+                show_ninb()
             else
                 helpers.toggle_floating()
             end
         end),
+
+        ["*-C"] = function()
+            if waywall.get_key("F3") then
+                if cfg.ninbot_overlay.enabled then
+                    start_ninb()
+                else
+                    show_ninb()
+                end
+            end
+            return false
+        end,
 
         [cfg.toggle_remaps_key] = function()
             if rebind_text then
@@ -575,6 +679,30 @@ return function(cfg, remaps)
         end),
 
     }
+
+    -- binds are matched against the system layout, so duplicate them for the russian one
+    local ru_keys = {
+        q = "Cyrillic_shorti", w = "Cyrillic_tse", e = "Cyrillic_u", r = "Cyrillic_ka", t = "Cyrillic_ie",
+        y = "Cyrillic_en", u = "Cyrillic_ghe", i = "Cyrillic_sha", o = "Cyrillic_shcha", p = "Cyrillic_ze",
+        a = "Cyrillic_ef", s = "Cyrillic_yeru", d = "Cyrillic_ve", f = "Cyrillic_a", g = "Cyrillic_pe",
+        h = "Cyrillic_er", j = "Cyrillic_o", k = "Cyrillic_el", l = "Cyrillic_de", z = "Cyrillic_ya",
+        x = "Cyrillic_che", c = "Cyrillic_es", v = "Cyrillic_em", b = "Cyrillic_i", n = "Cyrillic_te",
+        m = "Cyrillic_softsign", apostrophe = "Cyrillic_e", grave = "Cyrillic_io",
+    }
+    local ru_actions = {}
+    for bind, action in pairs(config.actions) do
+        local prefix, key = bind:match("^(.*%-)([^%-]+)$")
+        if not prefix then
+            prefix, key = "", bind
+        end
+        local ru = ru_keys[key:lower()]
+        if ru then
+            ru_actions[prefix .. ru] = action
+        end
+    end
+    for bind, action in pairs(ru_actions) do
+        config.actions[bind] = action
+    end
 
     require("extras")(config)
 
